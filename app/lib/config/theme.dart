@@ -6,16 +6,13 @@ import 'package:chatx/provider/device_info_provider.dart';
 import 'package:chatx/util/native/platform_check.dart';
 import 'package:chatx/util/ui/dynamic_colors.dart';
 import 'package:refena_flutter/refena_flutter.dart';
-// import 'package:yaru/yaru.dart' as yaru;
 
 final _borderRadius = BorderRadius.circular(5);
 
-/// On desktop, we need to add additional padding to achieve the same visual appearance as on mobile
 double get desktopPaddingFix => checkPlatformIsDesktop() ? 8 : 0;
 
 ThemeData getTheme(ColorMode colorMode, Brightness brightness, DynamicColors? dynamicColors) {
   if (colorMode == ColorMode.yaru) {
-    // 暂时使用默认主题而不是Yaru主题
     return _getYaruTheme(brightness);
   }
 
@@ -31,7 +28,6 @@ ThemeData getTheme(ColorMode colorMode, Brightness brightness, DynamicColors? dy
     borderRadius: _borderRadius,
   );
 
-  // https://github.com/localsend/localsend/issues/52
   final String? fontFamily;
   if (checkPlatform([TargetPlatform.windows])) {
     fontFamily = switch (LocaleSettings.currentLocale) {
@@ -48,31 +44,48 @@ ThemeData getTheme(ColorMode colorMode, Brightness brightness, DynamicColors? dy
   return ThemeData(
     colorScheme: colorScheme,
     useMaterial3: true,
+    scaffoldBackgroundColor: Colors.black,
+    backgroundColor: Colors.black,
     navigationBarTheme: colorScheme.brightness == Brightness.dark
         ? NavigationBarThemeData(
             iconTheme: WidgetStateProperty.all(const IconThemeData(color: Colors.white)),
+            backgroundColor: const Color(0xFF2A2A2A),
           )
         : null,
+    appBarTheme: const AppBarTheme(
+      backgroundColor: Colors.black,
+      elevation: 0,
+      iconTheme: IconThemeData(color: Colors.white),
+      titleTextStyle: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: colorScheme.secondaryContainer,
+      fillColor: const Color(0xFF2A2A2A),
       border: colorScheme.brightness == Brightness.light ? lightInputBorder : darkInputBorder,
       focusedBorder: colorScheme.brightness == Brightness.light ? lightInputBorder : darkInputBorder,
       enabledBorder: colorScheme.brightness == Brightness.light ? lightInputBorder : darkInputBorder,
       contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 10),
+      hintStyle: const TextStyle(color: Colors.grey),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         foregroundColor: colorScheme.brightness == Brightness.dark ? Colors.white : null,
+        backgroundColor: const Color(0xFF2563EB),
         padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8 + desktopPaddingFix),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
+        foregroundColor: Colors.white,
         padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8 + desktopPaddingFix),
       ),
     ),
     fontFamily: fontFamily,
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+    ),
+    dividerColor: const Color(0xFF4A4A4A),
   );
 }
 
@@ -83,30 +96,28 @@ Future<void> updateSystemOverlayStyle(BuildContext context) async {
 
 Future<void> updateSystemOverlayStyleWithBrightness(Brightness brightness) async {
   if (checkPlatform([TargetPlatform.android])) {
-    // See https://github.com/flutter/flutter/issues/90098
     final darkMode = brightness == Brightness.dark;
     final androidSdkInt = RefenaScope.defaultRef.read(deviceInfoProvider).androidSdkInt ?? 0;
     final bool edgeToEdge = androidSdkInt >= 29;
 
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge); // ignore: unawaited_futures
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
 
     SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: brightness == Brightness.light ? Brightness.dark : Brightness.light,
-      systemNavigationBarColor: edgeToEdge ? Colors.transparent : (darkMode ? Colors.black : Colors.white),
+      statusBarColor: Colors.black,
+      statusBarIconBrightness: Brightness.light,
+      systemNavigationBarColor: edgeToEdge ? Colors.black : Colors.black,
       systemNavigationBarContrastEnforced: false,
-      systemNavigationBarIconBrightness: darkMode ? Brightness.light : Brightness.dark,
+      systemNavigationBarIconBrightness: Brightness.light,
     ));
   } else {
     SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
-      statusBarBrightness: brightness, // iOS
-      statusBarColor: Colors.transparent, // Not relevant to this issue
+      statusBarBrightness: Brightness.dark,
+      statusBarColor: Colors.black,
     ));
   }
 }
 
 extension ThemeDataExt on ThemeData {
-  /// This is the actual [cardColor] being used.
   Color get cardColorWithElevation {
     return ElevationOverlay.applySurfaceTint(cardColor, colorScheme.surfaceTint, 1);
   }
@@ -132,7 +143,7 @@ extension InputDecorationThemeExt on InputDecorationTheme {
 
 ColorScheme _determineColorScheme(ColorMode mode, Brightness brightness, DynamicColors? dynamicColors) {
   final defaultColorScheme = ColorScheme.fromSeed(
-    seedColor: Colors.teal,
+    seedColor: Colors.blue,
     brightness: brightness,
   );
 
@@ -141,6 +152,7 @@ ColorScheme _determineColorScheme(ColorMode mode, Brightness brightness, Dynamic
     ColorMode.localsend => null,
     ColorMode.oled => (dynamicColors?.dark ?? defaultColorScheme).copyWith(
         surface: Colors.black,
+        background: Colors.black,
       ),
     ColorMode.yaru => throw 'Should reach here',
   };
@@ -149,9 +161,8 @@ ColorScheme _determineColorScheme(ColorMode mode, Brightness brightness, Dynamic
 }
 
 ThemeData _getYaruTheme(Brightness brightness) {
-  // 使用基础主题而不是Yaru主题，以避免兼容性问题
   final colorScheme = ColorScheme.fromSeed(
-    seedColor: Colors.teal,
+    seedColor: Colors.blue,
     brightness: brightness,
   );
 
@@ -165,18 +176,24 @@ ThemeData _getYaruTheme(Brightness brightness) {
     borderRadius: _borderRadius,
   );
 
-  // 创建自定义主题数据，避免使用Yaru库中有问题的主题组件
   return ThemeData(
     colorScheme: colorScheme,
     useMaterial3: true,
+    scaffoldBackgroundColor: Colors.black,
+    backgroundColor: Colors.black,
     navigationBarTheme: colorScheme.brightness == Brightness.dark
         ? NavigationBarThemeData(
             iconTheme: WidgetStateProperty.all(const IconThemeData(color: Colors.white)),
+            backgroundColor: const Color(0xFF2A2A2A),
           )
         : null,
+    appBarTheme: const AppBarTheme(
+      backgroundColor: Colors.black,
+      elevation: 0,
+    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: colorScheme.secondaryContainer,
+      fillColor: const Color(0xFF2A2A2A),
       border: colorScheme.brightness == Brightness.light ? lightInputBorder : darkInputBorder,
       focusedBorder: colorScheme.brightness == Brightness.light ? lightInputBorder : darkInputBorder,
       enabledBorder: colorScheme.brightness == Brightness.light ? lightInputBorder : darkInputBorder,
@@ -185,18 +202,23 @@ ThemeData _getYaruTheme(Brightness brightness) {
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         foregroundColor: colorScheme.brightness == Brightness.dark ? Colors.white : null,
+        backgroundColor: const Color(0xFF2563EB),
         padding: checkPlatformIsDesktop() ? const EdgeInsets.all(16) : const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
+        foregroundColor: Colors.white,
         padding: checkPlatformIsDesktop() ? const EdgeInsets.all(16) : const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       ),
     ),
-    // 使用Material 3的底部应用栏主题
-    bottomAppBarTheme: BottomAppBarTheme(
-      color: colorScheme.surface,
+    bottomAppBarTheme: const BottomAppBarTheme(
+      color: Color(0xFF2A2A2A),
       elevation: 3,
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
     ),
   );
 }

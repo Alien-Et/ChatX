@@ -8,8 +8,8 @@ import 'package:chatx/config/theme.dart';
 import 'package:chatx/gen/strings.g.dart';
 import 'package:chatx/pages/home_page_controller.dart';
 import 'package:chatx/pages/devices_page.dart';
-import 'package:chatx/pages/tabs/receive_tab.dart'; // Keep for now, might be removed later
-import 'package:chatx/pages/tabs/send_tab.dart'; // Keep for now, might be removed later
+import 'package:chatx/pages/tabs/receive_tab.dart';
+import 'package:chatx/pages/tabs/send_tab.dart';
 import 'package:chatx/pages/tabs/settings_tab.dart';
 import 'package:chatx/provider/selection/selected_sending_files_provider.dart';
 import 'package:chatx/util/native/cross_file_converters.dart';
@@ -18,7 +18,7 @@ import 'package:chatx/widget/responsive_builder.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
 enum HomeTab {
-  devices(Icons.devices), // New tab for devices
+  devices(Icons.devices),
   send(Icons.send),
   settings(Icons.settings);
 
@@ -29,7 +29,7 @@ enum HomeTab {
   String get label {
     switch (this) {
       case HomeTab.devices:
-        return 'Devices'; // Placeholder label, will use i18n later
+        return 'Devices';
       case HomeTab.send:
         return t.sendTab.title;
       case HomeTab.settings:
@@ -40,9 +40,6 @@ enum HomeTab {
 
 class HomePage extends StatefulWidget {
   final HomeTab initialTab;
-
-  /// It is important for the initializing step
-  /// because the first init clears the cache
   final bool appStart;
 
   const HomePage({
@@ -70,7 +67,7 @@ class _HomePageState extends State<HomePage> with Refena {
 
   @override
   Widget build(BuildContext context) {
-    Translations.of(context); // rebuild on locale change
+    Translations.of(context);
     final vm = context.watch(homePageControllerProvider);
 
     return DropTarget(
@@ -86,10 +83,8 @@ class _HomePageState extends State<HomePage> with Refena {
       },
       onDragDone: (event) async {
         if (event.files.length == 1 && Directory(event.files.first.path).existsSync()) {
-          // user dropped a directory
           await ref.redux(selectedSendingFilesProvider).dispatchAsync(AddDirectoryAction(event.files.first.path));
         } else {
-          // user dropped one or more files
           await ref.redux(selectedSendingFilesProvider).dispatchAsync(AddFilesAction(
                 files: event.files,
                 converter: CrossFileConverters.convertXFile,
@@ -100,97 +95,199 @@ class _HomePageState extends State<HomePage> with Refena {
       child: ResponsiveBuilder(
         builder: (sizingInformation) {
           return Scaffold(
-            body: Row(
-              children: [
-                if (!sizingInformation.isMobile)
-                  Stack(
-                    children: [
-                      NavigationRail(
-                        selectedIndex: vm.currentTab.index,
-                        onDestinationSelected: (index) => vm.changeTab(HomeTab.values[index]),
-                        extended: sizingInformation.isDesktop,
-                        backgroundColor: Theme.of(context).cardColorWithElevation,
-                        leading: sizingInformation.isDesktop
-                            ? Column(
-                                children: [
-                                  checkPlatform([TargetPlatform.macOS])
-                                      ? // considered adding some extra space so it looks more natural
-                                      SizedBox(height: 40)
-                                      : SizedBox(height: 20),
-                                  const Text(
-                                    'LocalSend',
-                                    style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                  SizedBox(height: 20),
-                                ],
-                              )
-                            : checkPlatform([TargetPlatform.macOS])
-                                ? SizedBox(
-                                    height: 20,
-                                  )
-                                : null,
-                        destinations: HomeTab.values.map((tab) {
-                          return NavigationRailDestination(
-                            icon: Icon(tab.icon),
-                            label: Text(tab.label),
-                          );
-                        }).toList(),
-                      ),
-                      // makes the top draggable
-                      Positioned(
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        height: 40,
-                        child: MoveWindow(),
-                      ),
-                    ],
-                  ),
-                Expanded(
-                  child: Stack(
-                    children: [
-                      PageView(
-                        controller: vm.controller,
-                        physics: const NeverScrollableScrollPhysics(),
-                        children: const [
-                          SafeArea(child: DevicesPage()), // Use the new DevicesPage
-                          SafeArea(child: SendTab()),
-                          SettingsTab(),
-                        ],
-                      ),
-                      if (_dragAndDropIndicator)
-                        Container(
-                          width: double.infinity,
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).scaffoldBackgroundColor,
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(Icons.file_download, size: 128),
-                              const SizedBox(height: 30),
-                              Text(t.sendTab.placeItems, style: Theme.of(context).textTheme.titleLarge),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
+            backgroundColor: Colors.black,
+            appBar: AppBar(
+              backgroundColor: Colors.black,
+              elevation: 0,
+              title: const Text(
+                'Flix',
+                style: TextStyle(
+                  fontSize: 36,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+              ),
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.cast, color: Colors.white),
+                  onPressed: () {},
+                  iconSize: 24,
+                ),
+                IconButton(
+                  icon: const Icon(Icons.add, color: Colors.white),
+                  onPressed: () {
+                    showPlusMenu(context);
+                  },
+                  iconSize: 24,
                 ),
               ],
             ),
-            bottomNavigationBar: sizingInformation.isMobile
-                ? NavigationBar(
-                    selectedIndex: vm.currentTab.index,
-                    onDestinationSelected: (index) => vm.changeTab(HomeTab.values[index]),
-                    destinations: HomeTab.values.map((tab) {
-                      return NavigationDestination(icon: Icon(tab.icon), label: tab.label);
-                    }).toList(),
-                  )
-                : null,
+            body: Stack(
+              children: [
+                Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.phone_android, color: Colors.blue, size: 18),
+                              const SizedBox(width: 6),
+                              const Text(
+                                'OPPO PCCM00',
+                                style: TextStyle(color: Colors.white, fontSize: 14),
+                              ),
+                            ],
+                          ),
+                          Row(
+                            children: [
+                              const Icon(Icons.wifi, color: Colors.blue, size: 18),
+                              const SizedBox(width: 6),
+                              const Text(
+                                'Xiaomi_30C4',
+                                style: TextStyle(color: Colors.white, fontSize: 14),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: PageView(
+                        controller: vm.controller,
+                        physics: const NeverScrollableScrollPhysics(),
+                        children: const [
+                          SafeArea(child: DevicesPage()),
+                          SafeArea(child: SendTab()),
+                          SafeArea(child: SettingsTab()),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                if (_dragAndDropIndicator)
+                  Container(
+                    width: double.infinity,
+                    decoration: const BoxDecoration(
+                      color: Colors.black,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.file_download, size: 128, color: Colors.white),
+                        const SizedBox(height: 30),
+                        Text(t.sendTab.placeItems, style: Theme.of(context).textTheme.titleLarge),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+            bottomNavigationBar: BottomAppBar(
+              color: const Color(0xFF2A2A2A),
+              shape: const CircularNotchedRectangle(),
+              notchMargin: 8,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _buildBottomNavItem(
+                    icon: Icons.send,
+                    label: '传输',
+                    isActive: vm.currentTab == HomeTab.devices,
+                    onTap: () => vm.changeTab(HomeTab.devices),
+                  ),
+                  _buildBottomNavItem(
+                    icon: Icons.settings,
+                    label: '设置',
+                    isActive: vm.currentTab == HomeTab.settings,
+                    onTap: () => vm.changeTab(HomeTab.settings),
+                  ),
+                ],
+              ),
+            ),
           );
         },
       ),
+    );
+  }
+
+  Widget _buildBottomNavItem({
+    required IconData icon,
+    required String label,
+    required bool isActive,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                color: isActive ? Colors.blue : Colors.grey,
+                size: 24,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                style: TextStyle(
+                  color: isActive ? Colors.blue : Colors.grey,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void showPlusMenu(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return Container(
+          padding: const EdgeInsets.all(16),
+          decoration: const BoxDecoration(
+            color: Color(0xFF2A2A2A),
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(16),
+              topRight: Radius.circular(16),
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                '添加设备',
+                style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 16),
+              ListTile(
+                leading: const Icon(Icons.qr_code, color: Colors.white),
+                title: const Text('扫码添加', style: TextStyle(color: Colors.white)),
+                onTap: () => Navigator.pop(context),
+              ),
+              ListTile(
+                leading: const Icon(Icons.link, color: Colors.white),
+                title: const Text('链接添加', style: TextStyle(color: Colors.white)),
+                onTap: () => Navigator.pop(context),
+              ),
+              ListTile(
+                leading: const Icon(Icons.import_export, color: Colors.white),
+                title: const Text('导入配置', style: TextStyle(color: Colors.white)),
+                onTap: () => Navigator.pop(context),
+              ),
+              const SizedBox(height: 16),
+            ],
+          ),
+        );
+      },
     );
   }
 }

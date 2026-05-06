@@ -18,24 +18,22 @@ class _DevicesPageState extends State<DevicesPage> with Refena {
     final nearbyDevicesState = ref.watch(nearbyDevicesProvider);
     final favoriteDevices = ref.watch(favoritesProvider);
 
-    // Combine online devices and favorite devices, ensuring uniqueness by fingerprint
     final allDevices = <String, Device>{};
     for (final device in nearbyDevicesState.devices.values) {
       allDevices[device.fingerprint] = device;
     }
     for (final favDevice in favoriteDevices) {
       if (!allDevices.containsKey(favDevice.fingerprint)) {
-        // Create a dummy Device object for offline favorites
         allDevices[favDevice.fingerprint] = Device(
           ip: favDevice.ip,
-          version: 'unknown', // Placeholder
+          version: 'unknown',
           port: favDevice.port,
-          https: false, // Placeholder
+          https: false,
           fingerprint: favDevice.fingerprint,
           alias: favDevice.alias,
-          deviceModel: 'unknown', // Placeholder
-          deviceType: DeviceType.desktop, // Placeholder
-          download: false, // Placeholder
+          deviceModel: 'unknown',
+          deviceType: DeviceType.desktop,
+          download: false,
         );
       }
     }
@@ -44,51 +42,68 @@ class _DevicesPageState extends State<DevicesPage> with Refena {
       ..sort((a, b) {
         final aOnline = nearbyDevicesState.devices.containsKey(a.ip);
         final bOnline = nearbyDevicesState.devices.containsKey(b.ip);
-        if (aOnline && !bOnline) return -1; // Online devices first
+        if (aOnline && !bOnline) return -1;
         if (!aOnline && bOnline) return 1;
-        return a.alias.compareTo(b.alias); // Then by alias
+        return a.alias.compareTo(b.alias);
       });
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Devices'),
-      ),
-      body: ListView.builder(
+    return Container(
+      color: Colors.black,
+      child: ListView.builder(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         itemCount: sortedDevices.length,
         itemBuilder: (context, index) {
           final device = sortedDevices[index];
           final isOnline = nearbyDevicesState.devices.containsKey(device.ip);
 
-          return Opacity(
-            opacity: isOnline ? 1.0 : 0.5, // Gray out if offline
-            child: ListTile(
-              leading: Stack(
-                children: [
-                  Icon(Icons.person), // Placeholder for device icon
-                  if (isOnline)
-                    Positioned(
-                      right: 0,
-                      bottom: 0,
-                      child: Container(
-                        width: 10,
-                        height: 10,
-                        decoration: BoxDecoration(
-                          color: Colors.red, // Red dot for online
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
-                ],
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Container(
+              decoration: BoxDecoration(
+                color: const Color(0xFF2A2A2A),
+                borderRadius: BorderRadius.circular(16),
               ),
-              title: Text(device.alias),
-              subtitle: Text(device.ip),
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => ChatPage(device: device),
+              child: ListTile(
+                leading: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF3A3A3A),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                );
-              },
+                  child: const Icon(
+                    Icons.smartphone,
+                    color: Colors.white,
+                    size: 24,
+                  ),
+                ),
+                title: Text(
+                  device.alias,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                subtitle: Text(
+                  device.ip.length > 30 ? '${device.ip.substring(0, 30)}...' : device.ip,
+                  style: const TextStyle(
+                    color: Colors.grey,
+                    fontSize: 12,
+                  ),
+                ),
+                trailing: const Icon(
+                  Icons.chevron_right,
+                  color: Colors.grey,
+                ),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => ChatPage(device: device),
+                    ),
+                  );
+                },
+              ),
             ),
           );
         },
