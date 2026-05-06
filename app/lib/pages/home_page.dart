@@ -100,7 +100,7 @@ class _HomePageState extends State<HomePage> with Refena {
               backgroundColor: Colors.black,
               elevation: 0,
               title: const Text(
-                'Flix',
+                'ChatX',
                 style: TextStyle(
                   fontSize: 36,
                   fontWeight: FontWeight.bold,
